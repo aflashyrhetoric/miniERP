@@ -15,10 +15,11 @@ type Props = {
     onFilter: (filters: PatientListFilters) => void;
     isLoading?: boolean;
     onPatientCreated: (patient: PatientResponse) => void;
+    onPatientDeleted: (patient: PatientResponse) => void;
     className?: string;
 }
 
-export default function PatientManagementSection({patients, pagination, sorting, activeFilters, onFilter, isLoading, onPatientCreated, className = ""}: Props) {
+export default function PatientManagementSection({patients, pagination, sorting, activeFilters, onFilter, isLoading, onPatientCreated, onPatientDeleted, className = ""}: Props) {
     const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
 
     function addPatient(): void {
@@ -51,6 +52,7 @@ export default function PatientManagementSection({patients, pagination, sorting,
                 onFilter={onFilter}
                 isLoading={isLoading}
                 onEdit={updatePatient}
+                onPatientDeleted={onPatientDeleted}
             />
         </>
     );

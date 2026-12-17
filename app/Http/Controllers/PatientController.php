@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Patients\DeletePatient;
 use App\Actions\Patients\StorePatient;
 use App\Actions\Patients\UpdatePatient;
 use App\Http\Requests\StorePatientRequest;
@@ -11,6 +12,7 @@ use App\Models\Patient;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 
 class PatientController extends Controller
@@ -76,12 +78,15 @@ class PatientController extends Controller
         return new PatientResource($updatePatient->handle($patient, $request->validated()));
     }
 
-    public function destroy(Patient $patient)
+    /**
+     * Permanently delete the patient, along with any address only they used.
+     */
+    public function destroy(Patient $patient, DeletePatient $deletePatient): Response
     {
         $this->authorize('delete', $patient);
 
-        $patient->delete();
+        $deletePatient->handle($patient);
 
-        return response()->json();
+        return response()->noContent();
     }
 }

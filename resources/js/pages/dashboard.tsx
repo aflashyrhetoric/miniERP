@@ -52,6 +52,7 @@ export default function Dashboard() {
                             activeFilters={patientList.query}
                             onFilter={patientList.setFilters}
                             onPatientCreated={patientList.reload}
+                            onPatientDeleted={patientList.reload}
                         />
                     </div>
                 </div>

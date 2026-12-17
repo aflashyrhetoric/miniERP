@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { format, parseISO } from 'date-fns';
-import { MoreHorizontal, Pencil } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { DataTableColumnHeader } from '@/components/data-table';
 import type { DataTableFeatures } from '@/components/data-table-features';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { PatientResponse } from '@/pages/patients/patient';
@@ -31,7 +32,10 @@ function formatTimestamp(value: string): string {
     return format(parseISO(value), 'MMM d, yyyy h:mm a');
 }
 
-export function getPatientColumns(onEdit: (patient: PatientResponse) => void) {
+export function getPatientColumns(
+    onEdit: (patient: PatientResponse) => void,
+    onDelete: (patient: PatientResponse) => void,
+) {
     return columnHelper.columns([
         columnHelper.accessor('id', {
             header: ({ column }) => (
@@ -124,6 +128,16 @@ export function getPatientColumns(onEdit: (patient: PatientResponse) => void) {
                                 >
                                     <Pencil />
                                     Edit
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuGroup>
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onSelect={() => onDelete(row.original)}
+                                >
+                                    <Trash2 />
+                                    Delete
                                 </DropdownMenuItem>
                             </DropdownMenuGroup>
                         </DropdownMenuContent>
