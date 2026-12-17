@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditableEventController;
 use App\Http\Controllers\PatientAddressController;
 use App\Http\Controllers\PatientController;
 use App\Models\Patient;
@@ -9,9 +10,12 @@ use Inertia\Inertia;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
+    /**
+     * Pages
+     */
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-
     Route::get('patients/{patient}', fn (Patient $patient) => Inertia::render('patients/show', ['patientId' => $patient->id]))->name('patients.show');
+    Route::get('auditable-events', fn () => Inertia::render('auditable-events/index', []))->name('auditable-events.index');
 
     /*
      * JSON endpoints for the app's own frontend. They share the web session,
@@ -19,6 +23,10 @@ Route::middleware(['auth'])->group(function () {
      * from the pages.
      */
     Route::prefix('api')->name('api.')->group(function () {
+
+        /**
+         * PATIENTS
+         */
         Route::get('patients', [PatientController::class, 'index'])->name('patients.index');
         Route::post('patients', [PatientController::class, 'store'])->name('patients.store');
         Route::get('patients/{patient}', [PatientController::class, 'show'])->name('patients.show');
@@ -29,6 +37,12 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('patients/{patient}/addresses/{address}', [PatientAddressController::class, 'destroy'])
             ->scopeBindings()
             ->name('patients.addresses.destroy');
+
+        /**
+         * AUDITABLE EVENTS
+         */
+        Route::get('auditable-events', [AuditableEventController::class, 'index'])->name('auditable-events.index');
+
     });
 });
 

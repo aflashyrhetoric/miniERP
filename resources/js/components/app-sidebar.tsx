@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { BookOpen, FolderGit2, History, LayoutGrid } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -17,13 +17,14 @@ import { patientStatuses } from '@/pages/patients/patient';
 import { patientStatusLabels } from '@/pages/patients/patient-status-field';
 import { readStatusesFromSearchParams } from '@/pages/patients/use-patient-list';
 import { dashboard } from '@/routes';
+import { index as auditableEventsIndex } from '@/routes/auditable-events';
 import type { NavItem } from '@/types';
 
 /**
  * The main nav. Dashboard shows every patient; its sub-links show one status
  * each, through the dashboard's `status[]` filter. Only the link matching the
  * current status filter is highlighted: Dashboard when there is none, a
- * status when it's the only one.
+ * status when it's the only one. Events lists the audit log.
  */
 function useMainNavItems(): NavItem[] {
     const { url } = usePage();
@@ -47,6 +48,11 @@ function useMainNavItems(): NavItem[] {
                     filteredStatuses.length === 1 &&
                     filteredStatuses[0] === status,
             })),
+        },
+        {
+            title: 'Events',
+            href: auditableEventsIndex(),
+            icon: History,
         },
     ];
 }

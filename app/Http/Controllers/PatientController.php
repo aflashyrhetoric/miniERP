@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AuditableEvents\AddAuditableEvent;
 use App\Actions\Patients\DeletePatient;
 use App\Actions\Patients\StorePatient;
 use App\Actions\Patients\UpdatePatient;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class PatientController extends Controller
@@ -57,16 +59,35 @@ class PatientController extends Controller
         return PatientResource::collection($patients);
     }
 
-    public function store(StorePatientRequest $request, StorePatient $storePatient): PatientResource
+    /**
+     * Create a patient and log that the signed-in user created them. Both
+     * happen in one transaction, so a patient is never saved without its
+     * audit entry, or the reverse.
+     */
+    public function store(StorePatientRequest $request, StorePatient $storePatient, AddAuditableEvent $addAuditableEvent): PatientResource
     {
         $this->authorize('create', Patient::class);
 
-        return new PatientResource($storePatient->handle($request->validated()));
+        $patient = DB::transaction(function () use ($request, $storePatient, $addAuditableEvent): Patient {
+            $patient = $storePatient->handle($request->validated());
+
+            $addAuditableEvent->handle('patient.created', $patient->id, $request->user()->id);
+
+            return $patient;
+        });
+
+        return new PatientResource($patient);
     }
 
-    public function show(Patient $patient): PatientResource
+    /**
+     * The patient with their addresses. Each fetch is logged as a view by
+     * the signed-in user.
+     */
+    public function show(Request $request, Patient $patient, AddAuditableEvent $addAuditableEvent): PatientResource
     {
         $this->authorize('view', $patient);
+
+        $addAuditableEvent->handle('patient.viewed', $patient->id, $request->user()->id);
 
         return new PatientResource($patient->load('addresses'));
     }

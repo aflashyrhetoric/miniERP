@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -31,6 +32,7 @@ import type {
 } from '@/pages/patients/patient';
 import AddAddressDialog from '@/pages/patients/add-address-dialog';
 import AddressFields from '@/pages/patients/address-fields';
+import DeletePatientDialog from '@/pages/patients/delete-patient-dialog';
 import RemoveAddressDialog from '@/pages/patients/remove-address-dialog';
 import type {
     PatientAddressFormValues,
@@ -38,6 +40,7 @@ import type {
 } from '@/pages/patients/patient-address';
 import PatientStatusBadge from '@/pages/patients/patient-status-badge';
 import PatientStatusField from '@/pages/patients/patient-status-field';
+import { dashboard } from '@/routes';
 import { update } from '@/routes/api/patients';
 
 /**
@@ -140,6 +143,7 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
     const [formError, setFormError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [addressToRemove, setAddressToRemove] = useState<
         PatientOverviewFormValues['addresses'][number] | null
     >(null);
@@ -309,6 +313,15 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
         toast.success('Address removed');
     }
 
+    /**
+     * The patient no longer exists, so their page can't stay open: back to
+     * the dashboard, where the toast still shows.
+     */
+    function leaveDeletedPatient(): void {
+        toast.success('Patient deleted');
+        router.visit(dashboard());
+    }
+
     function discardChanges(): void {
         setValues(initialValues);
         setErrors({});
@@ -332,6 +345,17 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
                         {fullName}
                     </h1>
                     <PatientStatusBadge status={savedPatient.status} />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="ml-auto"
+                        disabled={isSaving}
+                        aria-haspopup="dialog"
+                        onClick={() => setIsDeleteOpen(true)}
+                    >
+                        <Trash2 data-icon="inline-start" />
+                        Delete patient
+                    </Button>
                 </div>
 
                 {formError && (
@@ -540,6 +564,11 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
 
             {/* Outside the page form: React events bubble through the dialog's
             portal, so a submit inside it would also save the page form. */}
+            <DeletePatientDialog
+                patient={isDeleteOpen ? savedPatient : null}
+                onClose={() => setIsDeleteOpen(false)}
+                onDeleted={leaveDeletedPatient}
+            />
             <RemoveAddressDialog
                 patientId={savedPatient.id}
                 patientName={fullName}

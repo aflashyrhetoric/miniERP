@@ -30,7 +30,10 @@ class PatientPolicy
         return true;
     }
 
-    public function delete(User $user, Patient $patient) {}
+    public function delete(User $user, Patient $patient): bool
+    {
+        return true;
+    }
 
     public function restore(User $user, Patient $patient) {}
 
