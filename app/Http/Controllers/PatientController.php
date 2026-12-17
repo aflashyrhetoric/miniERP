@@ -39,6 +39,9 @@ class PatientController extends Controller
             'status.*' => ['string', 'distinct', Rule::in(Patient::STATUSES)],
             'sort' => ['sometimes', 'string', Rule::in(Patient::SORTABLE_COLUMNS)],
             'direction' => ['sometimes', 'string', Rule::in(['asc', 'desc'])],
+        ], attributes: [
+            'per_page' => 'page size',
+            'status.*' => 'status',
         ]);
 
         $query = Patient::query()
