@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Address extends Model
 {
@@ -20,8 +21,9 @@ class Address extends Model
         'patient_id',
     ];
 
-    public function patient()
+    // Establish many-to-many relationship with Patient
+    public function patient(): BelongsToMany
     {
-        return $this->belongsTo(Patient::class);
+        return $this->belongsToMany(Patient::class);
     }
 }

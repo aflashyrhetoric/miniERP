@@ -13,6 +13,11 @@ class Patient extends Model
         'first_name',
         'middle_name',
         'last_name',
+        'date_of_birth',
         'status',
+    ];
+
+    protected $casts = [
+        'date_of_birth' => 'date',
     ];
 }
