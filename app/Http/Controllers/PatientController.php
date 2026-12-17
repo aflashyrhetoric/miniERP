@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PatientRequest;
+use App\Http\Requests\StorePatientRequest;
 use App\Http\Resources\PatientResource;
 use App\Models\Patient;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -20,7 +21,7 @@ class PatientController extends Controller
         return PatientResource::collection($patients);
     }
 
-    public function store(PatientRequest $request)
+    public function store(StorePatientRequest $request)
     {
         $this->authorize('create', Patient::class);
 

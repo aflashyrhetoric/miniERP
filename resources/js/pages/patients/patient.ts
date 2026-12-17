@@ -1,4 +1,4 @@
-// This file should export PatientResponse, PatientFormValues (without timestamps, etc), and UpdatePatientPayload
+import type { PatientAddressFormValues } from '@/pages/patients/patient-address';
 
 export type PatientResponse = {
     id: number;
@@ -10,11 +10,25 @@ export type PatientResponse = {
     updated_at: string;
 }
 
+export const patientStatuses = [
+    'inquiry',
+    'onboarding',
+    'active',
+    'churned',
+] as const;
+
+export type PatientStatus = (typeof patientStatuses)[number];
+
 export type PatientFormValues = {
     first_name: string;
     middle_name: string | null;
     last_name: string;
     date_of_birth: string;
+    status: PatientStatus;
+}
+
+export type CreatePatientFormValues = PatientFormValues & {
+    address: PatientAddressFormValues;
 }
 
 export type UpdatePatientPayload = {

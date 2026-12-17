@@ -5,6 +5,9 @@ import {useEffect, useState} from "react";
 import {index} from "@/routes/patients";
 import type { PatientResponse } from '@/pages/patients/patient';
 import PatientTable from "@/pages/patients/patient-table";
+import AddPatientDialog from '@/pages/patients/add-patient-dialog';
+import {Button} from "@/components/ui/button";
+import PatientManagementSection from "@/pages/patients/patient-management-section";
 
 export default function Dashboard() {
 
@@ -19,21 +22,19 @@ export default function Dashboard() {
         fetchPatients();
     }, []);
 
+
     return (
         <>
             <Head title="Dashboard" />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <div className="grid auto-rows-min gap-4 md:grid-cols-2">
                     <div className="relative col-span-2">
-                        {/*<PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />*/}
-                        {/*{*/}
-                        {/*    <code>*/}
-                        {/*        <pre>*/}
-                        {/*            {JSON.stringify(patients, null, 2)}*/}
-                        {/*        </pre>*/}
-                        {/*    </code>*/}
-                        {/*}*/}
-                        <PatientTable patients={patients} onEdit={(patient) => console.log('Edit patient:', patient)} />
+                        <PatientManagementSection
+                            patients={patients}
+                            onPatientCreated={(patient) =>
+                                setPatients((current) => [patient, ...current])
+                            }
+                        />
                     </div>
                     {/*<div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">*/}
                     {/*    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />*/}

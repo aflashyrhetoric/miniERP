@@ -47,10 +47,4 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
-
-    // Add relationship to Address model, many-to-many
-    public function addresses(): BelongsToMany
-    {
-        return $this->belongsToMany(Address::class);
-    }
 }

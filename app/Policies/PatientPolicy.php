@@ -17,7 +17,10 @@ class PatientPolicy
 
     public function view(User $user, Patient $patient) {}
 
-    public function create(User $user) {}
+    public function create(User $user): bool
+    {
+        return true;
+    }
 
     public function update(User $user, Patient $patient) {}
 
