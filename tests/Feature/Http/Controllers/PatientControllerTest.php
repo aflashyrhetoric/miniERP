@@ -139,8 +139,10 @@ describe('update', function () {
         expect($this->patient->fresh()->status)->toBe('inquiry');
     });
 
-    test('a signed-in user saves the patient and their address', function () {
-        $this->actingAs(User::factory()->create())
+    test('a signed-in user saves the patient and their address, and the update is logged', function () {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
             ->putJson(route('api.patients.update', $this->patient), $this->payload)
             ->assertOk()
             ->assertJsonPath('data.last_name', 'Lovelace')
@@ -154,6 +156,12 @@ describe('update', function () {
             ->and($this->address->fresh())
             ->city->toBe('Shelbyville')
             ->line1->toBe('12 St James Square');
+
+        $this->assertDatabaseHas('auditable_events', [
+            'type' => 'patient.updated',
+            'patient_id' => $this->patient->id,
+            'user_id' => $user->id,
+        ]);
     });
 
     test('an address linked only to another patient is rejected and left unchanged', function () {
@@ -168,6 +176,8 @@ describe('update', function () {
 
         expect($otherAddress->fresh()->city)->toBe('Capital City')
             ->and($this->patient->fresh()->status)->toBe('inquiry');
+
+        $this->assertDatabaseCount('auditable_events', 0);
     });
 
     test('missing fields return 422 with readable patient and address errors', function () {
@@ -183,6 +193,8 @@ describe('update', function () {
             ]);
 
         expect($this->address->fresh()->city)->toBe('Springfield');
+
+        $this->assertDatabaseCount('auditable_events', 0);
     });
 });
 

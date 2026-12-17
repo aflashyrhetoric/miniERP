@@ -95,11 +95,24 @@ class PatientController extends Controller
         return new PatientResource($patient->load('addresses'));
     }
 
-    public function update(UpdatePatientRequest $request, Patient $patient, UpdatePatient $updatePatient): PatientResource
+    /**
+     * Save changes to the patient and their addresses, and log that the
+     * signed-in user updated them. Both happen in one transaction, so a save
+     * is never left without its audit entry, or the reverse.
+     */
+    public function update(UpdatePatientRequest $request, Patient $patient, UpdatePatient $updatePatient, AddAuditableEvent $addAuditableEvent): PatientResource
     {
         $this->authorize('update', $patient);
 
-        return new PatientResource($updatePatient->handle($patient, $request->validated()));
+        $patient = DB::transaction(function () use ($request, $patient, $updatePatient, $addAuditableEvent): Patient {
+            $updatedPatient = $updatePatient->handle($patient, $request->validated());
+
+            $addAuditableEvent->handle('patient.updated', $updatedPatient->id, $request->user()->id);
+
+            return $updatedPatient;
+        });
+
+        return new PatientResource($patient);
     }
 
     /**

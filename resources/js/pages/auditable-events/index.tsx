@@ -58,7 +58,7 @@ export default function AuditableEvents() {
                 <h1 className="text-2xl font-semibold">Events</h1>
 
                 <Alert variant="default">
-                    <AlertDescription>Currently, events are only created when patients are viewed and updated, as a proof-of-concept.</AlertDescription>
+                    <AlertDescription>Currently, events are only created when patients are viewed, created, and updated, as a proof-of-concept.</AlertDescription>
                 </Alert>
 
                 {error && (
@@ -91,7 +91,7 @@ export default function AuditableEvents() {
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            events.map((event) => (
+                            events.reverse().map((event) => (
                                 <TableRow key={event.id}>
                                     <TableCell>{event.id}</TableCell>
                                     <TableCell>{event.type}</TableCell>
