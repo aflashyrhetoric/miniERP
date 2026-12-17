@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TextField } from '@/components/text-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -18,7 +19,7 @@ import {
     EmptyHeader,
     EmptyTitle,
 } from '@/components/ui/empty';
-import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
+import { FieldGroup, FieldSet } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { firstValidationErrors, sendJsonRequest } from '@/lib/json-request';
@@ -29,7 +30,13 @@ import type {
     PatientOverviewFormValues,
     PatientResponse,
 } from '@/pages/patients/patient';
-import type { PatientAddressFormValues } from '@/pages/patients/patient-address';
+import AddAddressDialog from '@/pages/patients/add-address-dialog';
+import AddressFields from '@/pages/patients/address-fields';
+import RemoveAddressDialog from '@/pages/patients/remove-address-dialog';
+import type {
+    PatientAddressFormValues,
+    PatientAddressResponse,
+} from '@/pages/patients/patient-address';
 import PatientStatusField, {
     patientStatusLabels,
 } from '@/pages/patients/patient-status-field';
@@ -99,16 +106,22 @@ function toFormValues(patient: PatientResponse): PatientOverviewFormValues {
         last_name: patient.last_name,
         date_of_birth: patient.date_of_birth.slice(0, 10),
         status: patient.status,
-        addresses: (patient.addresses ?? []).map((address) => ({
-            id: address.id,
-            type: address.type,
-            line1: address.line1,
-            line2: address.line2,
-            city: address.city,
-            state: address.state,
-            postal_code: address.postal_code,
-            country: address.country,
-        })),
+        addresses: (patient.addresses ?? []).map(toAddressFormValues),
+    };
+}
+
+function toAddressFormValues(
+    address: PatientAddressResponse,
+): PatientOverviewFormValues['addresses'][number] {
+    return {
+        id: address.id,
+        type: address.type,
+        line1: address.line1,
+        line2: address.line2,
+        city: address.city,
+        state: address.state,
+        postal_code: address.postal_code,
+        country: address.country,
     };
 }
 
@@ -128,6 +141,10 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
     const [errors, setErrors] = useState<FieldErrors>({});
     const [formError, setFormError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
+    const [addressToRemove, setAddressToRemove] = useState<
+        PatientOverviewFormValues['addresses'][number] | null
+    >(null);
     const formRef = useRef<HTMLFormElement>(null);
 
     useEffect(() => {
@@ -242,6 +259,58 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
         }
     }
 
+    /**
+     * The new address is already saved, so it joins both the saved values and
+     * the edited ones; any unsaved edits elsewhere are kept.
+     */
+    function addCreatedAddress(address: PatientAddressResponse): void {
+        const addressValues = toAddressFormValues(address);
+
+        setInitialValues((current) => ({
+            ...current,
+            addresses: [...current.addresses, addressValues],
+        }));
+        setValues((current) => ({
+            ...current,
+            addresses: [...current.addresses, addressValues],
+        }));
+        toast.success('Address added');
+    }
+
+    /**
+     * Asks to confirm removing an address, describing it as last saved rather
+     * than with any unsaved edits.
+     */
+    function confirmAddressRemoval(addressId: number): void {
+        setAddressToRemove(
+            initialValues.addresses.find(
+                (address) => address.id === addressId,
+            ) ?? null,
+        );
+    }
+
+    /**
+     * The address is already gone on the server, so it leaves both the saved
+     * values and the edited ones. Errors are keyed by list position, which
+     * just shifted, so they're cleared.
+     */
+    function removeDeletedAddress(addressId: number): void {
+        setInitialValues((current) => ({
+            ...current,
+            addresses: current.addresses.filter(
+                (address) => address.id !== addressId,
+            ),
+        }));
+        setValues((current) => ({
+            ...current,
+            addresses: current.addresses.filter(
+                (address) => address.id !== addressId,
+            ),
+        }));
+        setErrors({});
+        toast.success('Address removed');
+    }
+
     function discardChanges(): void {
         setValues(initialValues);
         setErrors({});
@@ -249,262 +318,247 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
     }
 
     return (
-        <form
-            ref={formRef}
-            onSubmit={handleSubmit}
-            aria-labelledby="patient-overview-heading"
-            aria-busy={isSaving}
-            className={cn('flex flex-col gap-6', className)}
-        >
-            <div className="flex flex-wrap items-center gap-3">
-                <h1
-                    id="patient-overview-heading"
-                    className="text-2xl font-semibold"
-                >
-                    {fullName}
-                </h1>
-                <Badge variant="secondary">
-                    {patientStatusLabels[savedPatient.status]}
-                </Badge>
-            </div>
-
-            {formError && (
-                <Alert variant="destructive">
-                    <AlertDescription>{formError}</AlertDescription>
-                </Alert>
-            )}
-
-            <Card aria-labelledby="patient-details-heading" role="region">
-                <CardHeader>
-                    <CardTitle>
-                        <h2 id="patient-details-heading">Patient details</h2>
-                    </CardTitle>
-                    <CardDescription>
-                        Fields marked with an asterisk are required.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <FieldSet disabled={isSaving}>
-                        <FieldGroup>
-                            <div className="grid gap-4 sm:grid-cols-3">
-                                <TextField
-                                    id="patient-first-name"
-                                    label="First name"
-                                    required
-                                    value={values.first_name}
-                                    error={errors.first_name}
-                                    onChange={(value) =>
-                                        updatePatientField('first_name', value)
-                                    }
-                                />
-                                <TextField
-                                    id="patient-middle-name"
-                                    label="Middle name"
-                                    description="Optional."
-                                    value={values.middle_name ?? ''}
-                                    error={errors.middle_name}
-                                    onChange={(value) =>
-                                        updatePatientField(
-                                            'middle_name',
-                                            value || null,
-                                        )
-                                    }
-                                />
-                                <TextField
-                                    id="patient-last-name"
-                                    label="Last name"
-                                    required
-                                    value={values.last_name}
-                                    error={errors.last_name}
-                                    onChange={(value) =>
-                                        updatePatientField('last_name', value)
-                                    }
-                                />
-                            </div>
-                            <div className="sm:max-w-xs">
-                                <TextField
-                                    id="patient-date-of-birth"
-                                    label="Date of birth"
-                                    type="date"
-                                    max={today}
-                                    required
-                                    value={values.date_of_birth}
-                                    error={errors.date_of_birth}
-                                    onChange={(value) =>
-                                        updatePatientField(
-                                            'date_of_birth',
-                                            value,
-                                        )
-                                    }
-                                />
-                            </div>
-                            <PatientStatusField
-                                id="patient-status"
-                                value={values.status}
-                                error={errors.status}
-                                onChange={(status) =>
-                                    updatePatientField('status', status)
-                                }
-                            />
-                        </FieldGroup>
-                    </FieldSet>
-                </CardContent>
-            </Card>
-
-            <Card aria-labelledby="patient-addresses-heading" role="region">
-                <CardHeader>
-                    <CardTitle>
-                        <h2 id="patient-addresses-heading">Addresses</h2>
-                    </CardTitle>
-                    <CardDescription>
-                        Addresses can be shared with other patients, such as
-                        others in the same household. Changes here apply to
-                        everyone at that address.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {values.addresses.length === 0 ? (
-                        <Empty className="border border-dashed">
-                            <EmptyHeader>
-                                <EmptyTitle>No addresses</EmptyTitle>
-                                <EmptyDescription>
-                                    This patient doesn't have an address on file
-                                    yet.
-                                </EmptyDescription>
-                            </EmptyHeader>
-                        </Empty>
-                    ) : (
-                        <div className="flex flex-col gap-8">
-                            {values.addresses.map((address, index) => (
-                                <AddressFields
-                                    key={address.id}
-                                    address={address}
-                                    position={index + 1}
-                                    disabled={isSaving}
-                                    errorFor={(key) =>
-                                        errors[`addresses.${index}.${key}`]
-                                    }
-                                    onChange={(key, value) =>
-                                        updateAddressField(index, key, value)
-                                    }
-                                />
-                            ))}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            <div className="flex justify-end gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!isDirty || isSaving}
-                    onClick={discardChanges}
-                >
-                    Discard changes
-                </Button>
-                <Button type="submit" disabled={!isDirty || isSaving}>
-                    {isSaving && <Spinner data-icon="inline-start" />}
-                    {isSaving ? 'Saving…' : 'Save changes'}
-                </Button>
-            </div>
-        </form>
-    );
-}
-
-type AddressFieldsProps = {
-    address: PatientAddressFormValues & { id: number };
-    /** 1-based position, used in the group name ("Address 1"). */
-    position: number;
-    disabled: boolean;
-    errorFor: (key: keyof PatientAddressFormValues) => string | undefined;
-    onChange: <TKey extends keyof PatientAddressFormValues>(
-        key: TKey,
-        value: PatientAddressFormValues[TKey],
-    ) => void;
-};
-
-/**
- * One address as its own named group, so screen readers announce which
- * address a field belongs to when there are several.
- */
-function AddressFields({
-    address,
-    position,
-    disabled,
-    errorFor,
-    onChange,
-}: AddressFieldsProps) {
-    const idPrefix = `address-${address.id}`;
-    const legend = address.type
-        ? `Address ${position} (${address.type})`
-        : `Address ${position}`;
-
-    return (
-        <FieldSet disabled={disabled}>
-            <FieldLegend>{legend}</FieldLegend>
-            <FieldGroup>
-                <TextField
-                    id={`${idPrefix}-type`}
-                    label="Address type"
-                    description="For example, home or mailing."
-                    required
-                    value={address.type}
-                    error={errorFor('type')}
-                    onChange={(value) => onChange('type', value)}
-                />
-                <TextField
-                    id={`${idPrefix}-line1`}
-                    label="Address line 1"
-                    required
-                    value={address.line1}
-                    error={errorFor('line1')}
-                    onChange={(value) => onChange('line1', value)}
-                />
-                <TextField
-                    id={`${idPrefix}-line2`}
-                    label="Address line 2"
-                    description="Optional. Apartment, suite, unit, etc."
-                    value={address.line2 ?? ''}
-                    error={errorFor('line2')}
-                    onChange={(value) => onChange('line2', value || null)}
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <TextField
-                        id={`${idPrefix}-city`}
-                        label="City"
-                        required
-                        value={address.city}
-                        error={errorFor('city')}
-                        onChange={(value) => onChange('city', value)}
-                    />
-                    <TextField
-                        id={`${idPrefix}-state`}
-                        label="State"
-                        required
-                        value={address.state}
-                        error={errorFor('state')}
-                        onChange={(value) => onChange('state', value)}
-                    />
-                    <TextField
-                        id={`${idPrefix}-postal-code`}
-                        label="Postal code"
-                        required
-                        value={address.postal_code}
-                        error={errorFor('postal_code')}
-                        onChange={(value) => onChange('postal_code', value)}
-                    />
-                    <TextField
-                        id={`${idPrefix}-country`}
-                        label="Country"
-                        required
-                        value={address.country}
-                        error={errorFor('country')}
-                        onChange={(value) => onChange('country', value)}
-                    />
+        <>
+            <form
+                ref={formRef}
+                onSubmit={handleSubmit}
+                aria-labelledby="patient-overview-heading"
+                aria-busy={isSaving}
+                className={cn('flex flex-col gap-6', className)}
+            >
+                <div className="flex flex-wrap items-center gap-3">
+                    <h1
+                        id="patient-overview-heading"
+                        className="text-2xl font-semibold"
+                    >
+                        {fullName}
+                    </h1>
+                    <Badge variant="secondary">
+                        {patientStatusLabels[savedPatient.status]}
+                    </Badge>
                 </div>
-            </FieldGroup>
-        </FieldSet>
+
+                {formError && (
+                    <Alert variant="destructive">
+                        <AlertDescription>{formError}</AlertDescription>
+                    </Alert>
+                )}
+
+                <Card aria-labelledby="patient-details-heading" role="region">
+                    <CardHeader>
+                        <CardTitle>
+                            <h2 id="patient-details-heading">
+                                Patient details
+                            </h2>
+                        </CardTitle>
+                        <CardDescription>
+                            Fields marked with an asterisk are required.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <FieldSet disabled={isSaving}>
+                            <FieldGroup>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <TextField
+                                        id="patient-first-name"
+                                        label="First name"
+                                        required
+                                        value={values.first_name}
+                                        error={errors.first_name}
+                                        onChange={(value) =>
+                                            updatePatientField(
+                                                'first_name',
+                                                value,
+                                            )
+                                        }
+                                    />
+                                    <TextField
+                                        id="patient-middle-name"
+                                        label="Middle name"
+                                        description="Optional."
+                                        value={values.middle_name ?? ''}
+                                        error={errors.middle_name}
+                                        onChange={(value) =>
+                                            updatePatientField(
+                                                'middle_name',
+                                                value || null,
+                                            )
+                                        }
+                                    />
+                                    <TextField
+                                        id="patient-last-name"
+                                        label="Last name"
+                                        required
+                                        value={values.last_name}
+                                        error={errors.last_name}
+                                        onChange={(value) =>
+                                            updatePatientField(
+                                                'last_name',
+                                                value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <div className="sm:max-w-xs">
+                                    <TextField
+                                        id="patient-date-of-birth"
+                                        label="Date of birth"
+                                        type="date"
+                                        max={today}
+                                        required
+                                        value={values.date_of_birth}
+                                        error={errors.date_of_birth}
+                                        onChange={(value) =>
+                                            updatePatientField(
+                                                'date_of_birth',
+                                                value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <PatientStatusField
+                                    id="patient-status"
+                                    value={values.status}
+                                    error={errors.status}
+                                    onChange={(status) =>
+                                        updatePatientField('status', status)
+                                    }
+                                />
+                            </FieldGroup>
+                        </FieldSet>
+                    </CardContent>
+                </Card>
+
+                <Card aria-labelledby="patient-addresses-heading" role="region">
+                    <CardHeader className="flex flex-row items-start justify-between gap-4">
+                        <div className="flex flex-col gap-1.5">
+                            <CardTitle>
+                                <h2 id="patient-addresses-heading">
+                                    Addresses
+                                </h2>
+                            </CardTitle>
+                            <CardDescription>
+                                Addresses can be shared with other patients,
+                                such as others in the same household. Changes
+                                here apply to everyone at that address.
+                            </CardDescription>
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isSaving}
+                            aria-haspopup="dialog"
+                            aria-expanded={isAddAddressOpen}
+                            onClick={() => setIsAddAddressOpen(true)}
+                        >
+                            <Plus data-icon="inline-start" />
+                            Add address
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        {values.addresses.length === 0 ? (
+                            <Empty className="border border-dashed">
+                                <EmptyHeader>
+                                    <EmptyTitle>No addresses</EmptyTitle>
+                                    <EmptyDescription>
+                                        This patient doesn't have an address on
+                                        file yet.
+                                    </EmptyDescription>
+                                </EmptyHeader>
+                            </Empty>
+                        ) : (
+                            <div className="grid gap-6 lg:grid-cols-2">
+                                {values.addresses.map((address, index) => {
+                                    const addressName = address.type
+                                        ? `Address ${index + 1} (${address.type})`
+                                        : `Address ${index + 1}`;
+
+                                    return (
+                                        <div
+                                            key={address.id}
+                                            className="flex flex-col gap-4 rounded-lg border p-4"
+                                        >
+                                            <AddressFields
+                                                idPrefix={`address-${address.id}`}
+                                                legend={addressName}
+                                                values={address}
+                                                disabled={isSaving}
+                                                errorFor={(key) =>
+                                                    errors[
+                                                        `addresses.${index}.${key}`
+                                                    ]
+                                                }
+                                                onChange={(key, value) =>
+                                                    updateAddressField(
+                                                        index,
+                                                        key,
+                                                        value,
+                                                    )
+                                                }
+                                            />
+                                            <div className="flex justify-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={isSaving}
+                                                    aria-haspopup="dialog"
+                                                    onClick={() =>
+                                                        confirmAddressRemoval(
+                                                            address.id,
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 data-icon="inline-start" />
+                                                    Remove
+                                                    <span className="sr-only">
+                                                        {' '}
+                                                        {addressName}
+                                                    </span>
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <div className="flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!isDirty || isSaving}
+                        onClick={discardChanges}
+                    >
+                        Discard changes
+                    </Button>
+                    <Button type="submit" disabled={!isDirty || isSaving}>
+                        {isSaving && <Spinner data-icon="inline-start" />}
+                        {isSaving ? 'Saving…' : 'Save changes'}
+                    </Button>
+                </div>
+            </form>
+
+            {/* Outside the page form: React events bubble through the dialog's
+            portal, so a submit inside it would also save the page form. */}
+            <RemoveAddressDialog
+                patientId={savedPatient.id}
+                patientName={fullName}
+                address={addressToRemove}
+                onClose={() => setAddressToRemove(null)}
+                onRemoved={removeDeletedAddress}
+            />
+            <AddAddressDialog
+                patientId={savedPatient.id}
+                patientName={fullName}
+                open={isAddAddressOpen}
+                onOpenChange={setIsAddAddressOpen}
+                onCreated={addCreatedAddress}
+            />
+        </>
     );
 }
 
