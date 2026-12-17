@@ -1,5 +1,7 @@
 # MiniERP
 
+![MiniERP dashboard: the patient table filtered by a name search and the Inquiry and Onboarding statuses, with coloured status pills and pagination controls](docs/screenshots/dashboard.png)
+
 ## Installation
 
 1. `gh repo clone aflashyrhetoric/miniERP`
