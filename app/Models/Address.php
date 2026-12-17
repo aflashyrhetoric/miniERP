@@ -18,12 +18,15 @@ class Address extends Model
         'state',
         'postal_code',
         'country',
-        'patient_id',
     ];
 
-    // Establish many-to-many relationship with Patient
-    public function patient(): BelongsToMany
+    /**
+     * The patients at this address. Patients can share an address, such as a household.
+     *
+     * @return BelongsToMany<Patient, $this>
+     */
+    public function patients(): BelongsToMany
     {
-        return $this->belongsToMany(Patient::class);
+        return $this->belongsToMany(Patient::class)->withTimestamps();
     }
 }

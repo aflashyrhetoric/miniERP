@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\PatientRequest;
+use App\Actions\Patients\StorePatient;
+use App\Actions\Patients\UpdatePatient;
 use App\Http\Requests\StorePatientRequest;
+use App\Http\Requests\UpdatePatientRequest;
 use App\Http\Resources\PatientResource;
 use App\Models\Patient;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -21,27 +23,25 @@ class PatientController extends Controller
         return PatientResource::collection($patients);
     }
 
-    public function store(StorePatientRequest $request)
+    public function store(StorePatientRequest $request, StorePatient $storePatient): PatientResource
     {
         $this->authorize('create', Patient::class);
 
-        return new PatientResource(Patient::create($request->validated()));
+        return new PatientResource($storePatient->handle($request->validated()));
     }
 
-    public function show(Patient $patient)
+    public function show(Patient $patient): PatientResource
     {
         $this->authorize('view', $patient);
 
-        return new PatientResource($patient);
+        return new PatientResource($patient->load('addresses'));
     }
 
-    public function update(PatientRequest $request, Patient $patient)
+    public function update(UpdatePatientRequest $request, Patient $patient, UpdatePatient $updatePatient): PatientResource
     {
         $this->authorize('update', $patient);
 
-        $patient->update($request->validated());
-
-        return new PatientResource($patient);
+        return new PatientResource($updatePatient->handle($patient, $request->validated()));
     }
 
     public function destroy(Patient $patient)

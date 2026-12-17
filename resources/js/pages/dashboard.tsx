@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { dashboard } from '@/routes';
 import {useEffect, useState} from "react";
-import {index} from "@/routes/patients";
+import {index} from "@/routes/api/patients";
 import type { PatientResponse } from '@/pages/patients/patient';
 import PatientTable from "@/pages/patients/patient-table";
 import AddPatientDialog from '@/pages/patients/add-patient-dialog';
@@ -36,16 +36,7 @@ export default function Dashboard() {
                             }
                         />
                     </div>
-                    {/*<div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">*/}
-                    {/*    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />*/}
-                    {/*</div>*/}
-                    {/*<div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">*/}
-                    {/*    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />*/}
-                    {/*</div>*/}
                 </div>
-                {/*<div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">*/}
-                {/*    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />*/}
-                {/*</div>*/}
             </div>
         </>
     );

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { format, parseISO } from 'date-fns';
 import { MoreHorizontal, Pencil } from 'lucide-react';
@@ -13,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { PatientResponse } from '@/pages/patients/patient';
+import { show as showPatientPage } from '@/routes/patients';
 
 const columnHelper = createColumnHelper<DataTableFeatures, PatientResponse>();
 
@@ -75,6 +77,22 @@ export function getPatientColumns(onEdit: (patient: PatientResponse) => void) {
             ),
             cell: ({ getValue }) => formatTimestamp(getValue()),
             meta: { label: 'Updated' },
+        }),
+        columnHelper.display({
+            id: 'view',
+            enableHiding: false,
+            header: () => <span className="sr-only">View patient</span>,
+            cell: ({ row }) => (
+                <Button variant="outline" size="sm" asChild>
+                    <Link href={showPatientPage(row.original.id)} prefetch>
+                        View
+                        <span className="sr-only">
+                            {' '}
+                            {row.original.first_name} {row.original.last_name}
+                        </span>
+                    </Link>
+                </Button>
+            ),
         }),
         columnHelper.display({
             id: 'actions',

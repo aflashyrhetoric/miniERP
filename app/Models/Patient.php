@@ -32,6 +32,6 @@ class Patient extends Model
     // Add relationship to Address model, many-to-many
     public function addresses(): BelongsToMany
     {
-        return $this->belongsToMany(Address::class);
+        return $this->belongsToMany(Address::class)->withTimestamps();
     }
 }

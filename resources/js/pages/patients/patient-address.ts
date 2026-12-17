@@ -4,7 +4,6 @@ The patient address response type should follow this laravel migration schema fi
 
         Schema::create('addresses', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('patient_id')->constrained()->onDelete('cascade');
             $table->string('type');
             $table->string('line1');
             $table->string('line2')->nullable();
@@ -15,11 +14,13 @@ The patient address response type should follow this laravel migration schema fi
             $table->timestamps();
         });
 
+Patients and addresses are many-to-many through the `address_patient` table,
+so an address has no patient_id of its own.
+
  */
 
 export type PatientAddressResponse = {
     id: number;
-    patient_id: number;
     type: string;
     line1: string;
     line2: string | null;

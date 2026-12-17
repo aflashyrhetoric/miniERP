@@ -1,34 +1,57 @@
 <?php
 
-// A file using the 'Actions' pattern to store a patient. Should use the StorePatientRequest for validation and authorization and save both a patient and their primary address
+namespace App\Actions\Patients;
 
-use App\Http\Requests\StorePatientRequest;
 use App\Models\Patient;
+use Illuminate\Support\Facades\DB;
 
-function storePatient(StorePatientRequest $request): Patient
+class StorePatient
 {
-    // Validate and authorize the request
-    $validated = $request->validated();
+    /**
+     * Create a patient and their primary address together, so a failure
+     * can never leave a patient without an address.
+     *
+     * Expects input already validated by StorePatientRequest.
+     *
+     * @param  array{
+     *     first_name: string,
+     *     middle_name?: ?string,
+     *     last_name: string,
+     *     date_of_birth: string,
+     *     status?: string,
+     *     address: array{
+     *         type: string,
+     *         line1: string,
+     *         line2?: ?string,
+     *         city: string,
+     *         state: string,
+     *         postal_code: string,
+     *         country: string,
+     *     },
+     * }  $input
+     */
+    public function handle(array $input): Patient
+    {
+        return DB::transaction(function () use ($input): Patient {
+            $patient = Patient::create([
+                'first_name' => $input['first_name'],
+                'middle_name' => $input['middle_name'] ?? null,
+                'last_name' => $input['last_name'],
+                'date_of_birth' => $input['date_of_birth'],
+                'status' => $input['status'] ?? 'inquiry',
+            ]);
 
-    // Create the patient
-    $patient = Patient::create([
-        'first_name' => $validated['first_name'],
-        'middle_name' => $validated['middle_name'] ?? null,
-        'last_name' => $validated['last_name'],
-        'date_of_birth' => $validated['date_of_birth'],
-        'status' => $validated['status'] ?? 'inquiry',
-    ]);
+            $patient->addresses()->create([
+                'type' => $input['address']['type'],
+                'line1' => $input['address']['line1'],
+                'line2' => $input['address']['line2'] ?? null,
+                'city' => $input['address']['city'],
+                'state' => $input['address']['state'],
+                'postal_code' => $input['address']['postal_code'],
+                'country' => $input['address']['country'],
+            ]);
 
-    // Create the primary address for the patient
-    $patient->addresses()->create([
-        'type' => $validated['address']['type'],
-        'line1' => $validated['address']['line1'],
-        'line2' => $validated['address']['line2'] ?? null,
-        'city' => $validated['address']['city'],
-        'state' => $validated['address']['state'],
-        'postal_code' => $validated['address']['postal_code'],
-        'country' => $validated['address']['country'],
-    ]);
-
-    return $patient;
+            return $patient;
+        });
+    }
 }

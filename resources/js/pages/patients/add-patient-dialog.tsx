@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,36 +11,19 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import {
-    Field,
-    FieldDescription,
-    FieldError,
-    FieldGroup,
-    FieldLabel,
-    FieldLegend,
-    FieldSet,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { TextField } from '@/components/text-field';
+import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
-import { sendJsonRequest } from '@/lib/json-request';
+import { firstValidationErrors, sendJsonRequest } from '@/lib/json-request';
 import type { ValidationErrorResponse } from '@/lib/json-request';
-import { patientStatuses } from '@/pages/patients/patient';
 import type {
     CreatePatientFormValues,
     PatientFormValues,
     PatientResponse,
-    PatientStatus,
 } from '@/pages/patients/patient';
 import type { PatientAddressFormValues } from '@/pages/patients/patient-address';
-import { store } from '@/routes/patients';
-
-const statusLabels: Record<PatientStatus, string> = {
-    inquiry: 'Inquiry',
-    onboarding: 'Onboarding',
-    active: 'Active',
-    churned: 'Churned',
-};
+import PatientStatusField from '@/pages/patients/patient-status-field';
+import { store } from '@/routes/api/patients';
 
 const emptyPatient: CreatePatientFormValues = {
     first_name: '',
@@ -164,14 +147,7 @@ export default function AddPatientDialog({
             if (response.status === 422) {
                 const body: ValidationErrorResponse = await response.json();
 
-                setErrors(
-                    Object.fromEntries(
-                        Object.entries(body.errors).map(([key, messages]) => [
-                            key,
-                            messages[0],
-                        ]),
-                    ),
-                );
+                setErrors(firstValidationErrors(body));
 
                 return;
             }
@@ -269,54 +245,15 @@ export default function AddPatientDialog({
                                     updatePatientField('date_of_birth', value)
                                 }
                             />
-                            <FieldSet data-invalid={!!errors.status}>
-                                <FieldLegend variant="label">
-                                    Status
-                                </FieldLegend>
-                                <FieldDescription id="add-patient-status-description">
-                                    New patients start as Inquiry. Change this
-                                    only if the patient is further along.
-                                </FieldDescription>
-                                <RadioGroup
-                                    name="status"
-                                    value={values.status}
-                                    onValueChange={(value) =>
-                                        updatePatientField(
-                                            'status',
-                                            value as PatientStatus,
-                                        )
-                                    }
-                                    aria-invalid={!!errors.status}
-                                    aria-describedby={describedBy(
-                                        'add-patient-status-description',
-                                        errors.status &&
-                                            'add-patient-status-error',
-                                    )}
-                                >
-                                    {patientStatuses.map((status) => (
-                                        <Field
-                                            key={status}
-                                            orientation="horizontal"
-                                        >
-                                            <RadioGroupItem
-                                                id={`add-patient-status-${status}`}
-                                                value={status}
-                                            />
-                                            <FieldLabel
-                                                htmlFor={`add-patient-status-${status}`}
-                                                className="font-normal"
-                                            >
-                                                {statusLabels[status]}
-                                            </FieldLabel>
-                                        </Field>
-                                    ))}
-                                </RadioGroup>
-                                {errors.status && (
-                                    <FieldError id="add-patient-status-error">
-                                        {errors.status}
-                                    </FieldError>
-                                )}
-                            </FieldSet>
+                            <PatientStatusField
+                                id="add-patient-status"
+                                value={values.status}
+                                description="New patients start as Inquiry. Change this only if the patient is further along."
+                                error={errors.status}
+                                onChange={(status) =>
+                                    updatePatientField('status', status)
+                                }
+                            />
                         </FieldGroup>
                     </FieldSet>
 
@@ -415,75 +352,5 @@ export default function AddPatientDialog({
                 </form>
             </DialogContent>
         </Dialog>
-    );
-}
-
-/**
- * Joins the ids an input is described by, skipping any that aren't rendered.
- */
-function describedBy(
-    ...ids: Array<string | false | null | undefined>
-): string | undefined {
-    const presentIds = ids.filter(Boolean);
-
-    return presentIds.length ? presentIds.join(' ') : undefined;
-}
-
-type TextFieldProps = {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    required?: boolean;
-    description?: ReactNode;
-    error?: string;
-    type?: 'text' | 'date';
-    max?: string;
-};
-
-/**
- * A labelled input whose label, required marker, description and error are
- * wired up for assistive technology. Autofill is off because staff enter other
- * people's details here, and the browser would otherwise suggest the staff
- * member's own.
- */
-function TextField({
-    id,
-    label,
-    value,
-    onChange,
-    required = false,
-    description,
-    error,
-    type = 'text',
-    max,
-}: TextFieldProps) {
-    const descriptionId = description ? `${id}-description` : undefined;
-    const errorId = error ? `${id}-error` : undefined;
-
-    return (
-        <Field data-invalid={!!error}>
-            <FieldLabel htmlFor={id}>
-                {label}
-                {required && <span aria-hidden="true">*</span>}
-            </FieldLabel>
-            <Input
-                id={id}
-                type={type}
-                max={max}
-                autoComplete="off"
-                required={required}
-                aria-invalid={!!error}
-                aria-describedby={describedBy(descriptionId, errorId)}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            />
-            {description && (
-                <FieldDescription id={descriptionId}>
-                    {description}
-                </FieldDescription>
-            )}
-            {error && <FieldError id={errorId}>{error}</FieldError>}
-        </Field>
     );
 }

@@ -7,6 +7,21 @@ export type ValidationErrorResponse = {
 };
 
 /**
+ * Keeps the first message for each field, keyed the way Laravel names them
+ * (`first_name`, `address.city`, `addresses.0.line1`).
+ */
+export function firstValidationErrors(
+    response: ValidationErrorResponse,
+): Record<string, string> {
+    return Object.fromEntries(
+        Object.entries(response.errors).map(([key, messages]) => [
+            key,
+            messages[0],
+        ]),
+    );
+}
+
+/**
  * Reads the XSRF-TOKEN cookie Laravel sets on every web response. Sending it
  * back in the X-XSRF-TOKEN header satisfies CSRF protection on web.php routes.
  */

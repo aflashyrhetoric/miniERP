@@ -23,9 +23,7 @@ class AddressResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
 
-            'patient_id' => $this->patient_id,
-
-            'patient' => new PatientResource($this->whenLoaded('patient')),
+            'patients' => PatientResource::collection($this->whenLoaded('patients')),
         ];
     }
 }

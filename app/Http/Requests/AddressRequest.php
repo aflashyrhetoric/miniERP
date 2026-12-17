@@ -16,7 +16,6 @@ class AddressRequest extends FormRequest
             'state' => ['required'],
             'postal_code' => ['required'],
             'country' => ['required'],
-            'patient_id' => ['required', 'exists:patients'],
         ];
     }
 
