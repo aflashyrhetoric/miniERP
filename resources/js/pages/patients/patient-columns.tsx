@@ -1,0 +1,107 @@
+import { createColumnHelper } from '@tanstack/react-table';
+import { format, parseISO } from 'date-fns';
+import { MoreHorizontal, Pencil } from 'lucide-react';
+import { DataTableColumnHeader } from '@/components/data-table';
+import type { DataTableFeatures } from '@/components/data-table-features';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type { PatientResponse } from '@/pages/patients/patient';
+
+const columnHelper = createColumnHelper<DataTableFeatures, PatientResponse>();
+
+/**
+ * Formats a date-only value without a timezone shift: the API sends dates of
+ * birth as UTC midnight, which would render as the previous day west of UTC.
+ */
+function formatDateOnly(value: string): string {
+    return format(parseISO(value.slice(0, 10)), 'MMM d, yyyy');
+}
+
+function formatTimestamp(value: string): string {
+    return format(parseISO(value), 'MMM d, yyyy h:mm a');
+}
+
+export function getPatientColumns(onEdit: (patient: PatientResponse) => void) {
+    return columnHelper.columns([
+        columnHelper.accessor('id', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="ID" />
+            ),
+            meta: { label: 'ID' },
+        }),
+        columnHelper.accessor('first_name', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="First name" />
+            ),
+            meta: { label: 'First name' },
+        }),
+        columnHelper.accessor('middle_name', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Middle name" />
+            ),
+            cell: ({ getValue }) => getValue() ?? '—',
+            meta: { label: 'Middle name' },
+        }),
+        columnHelper.accessor('last_name', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Last name" />
+            ),
+            meta: { label: 'Last name' },
+        }),
+        columnHelper.accessor('date_of_birth', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Date of birth" />
+            ),
+            cell: ({ getValue }) => formatDateOnly(getValue()),
+            meta: { label: 'Date of birth' },
+        }),
+        columnHelper.accessor('created_at', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Created" />
+            ),
+            cell: ({ getValue }) => formatTimestamp(getValue()),
+            meta: { label: 'Created' },
+        }),
+        columnHelper.accessor('updated_at', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Updated" />
+            ),
+            cell: ({ getValue }) => formatTimestamp(getValue()),
+            meta: { label: 'Updated' },
+        }),
+        columnHelper.display({
+            id: 'actions',
+            enableHiding: false,
+            cell: ({ row }) => (
+                <div className="flex justify-end">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm">
+                                <span className="sr-only">Open menu</span>
+                                <MoreHorizontal />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuGroup>
+                                <DropdownMenuItem
+                                    onSelect={() => onEdit(row.original)}
+                                >
+                                    <Pencil />
+                                    Edit
+                                </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            ),
+        }),
+    ]);
+}

@@ -15,7 +15,9 @@ class PatientController extends Controller
     {
         $this->authorize('viewAny', Patient::class);
 
-        return PatientResource::collection(Patient::all());
+        $patients = Patient::all();
+
+        return PatientResource::collection($patients);
     }
 
     public function store(PatientRequest $request)

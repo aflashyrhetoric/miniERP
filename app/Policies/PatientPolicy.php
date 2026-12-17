@@ -12,30 +12,18 @@ class PatientPolicy
 
     public function viewAny(User $user)
     {
-
+        return true;
     }
 
-    public function view(User $user, Patient $patient)
-    {
-    }
+    public function view(User $user, Patient $patient) {}
 
-    public function create(User $user)
-    {
-    }
+    public function create(User $user) {}
 
-    public function update(User $user, Patient $patient)
-    {
-    }
+    public function update(User $user, Patient $patient) {}
 
-    public function delete(User $user, Patient $patient)
-    {
-    }
+    public function delete(User $user, Patient $patient) {}
 
-    public function restore(User $user, Patient $patient)
-    {
-    }
+    public function restore(User $user, Patient $patient) {}
 
-    public function forceDelete(User $user, Patient $patient)
-    {
-    }
+    public function forceDelete(User $user, Patient $patient) {}
 }
