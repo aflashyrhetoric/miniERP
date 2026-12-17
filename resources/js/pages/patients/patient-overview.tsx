@@ -4,7 +4,6 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { TextField } from '@/components/text-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -37,9 +36,8 @@ import type {
     PatientAddressFormValues,
     PatientAddressResponse,
 } from '@/pages/patients/patient-address';
-import PatientStatusField, {
-    patientStatusLabels,
-} from '@/pages/patients/patient-status-field';
+import PatientStatusBadge from '@/pages/patients/patient-status-badge';
+import PatientStatusField from '@/pages/patients/patient-status-field';
 import { update } from '@/routes/api/patients';
 
 /**
@@ -333,9 +331,7 @@ function PatientOverviewForm({ patient, onSaved, className }: FormProps) {
                     >
                         {fullName}
                     </h1>
-                    <Badge variant="secondary">
-                        {patientStatusLabels[savedPatient.status]}
-                    </Badge>
+                    <PatientStatusBadge status={savedPatient.status} />
                 </div>
 
                 {formError && (

@@ -3,14 +3,22 @@ import {Button} from "@/components/ui/button";
 import AddPatientDialog from "@/pages/patients/add-patient-dialog";
 import PatientTable from "@/pages/patients/patient-table";
 import {PatientResponse} from "@/pages/patients/patient";
+import type { ServerPagination } from '@/components/data-table-pagination';
+import type { ServerSorting } from '@/components/data-table';
+import type { PatientListFilters } from '@/pages/patients/use-patient-list';
 
 type Props = {
     patients: PatientResponse[];
+    pagination?: ServerPagination;
+    sorting?: ServerSorting;
+    activeFilters: PatientListFilters;
+    onFilter: (filters: PatientListFilters) => void;
+    isLoading?: boolean;
     onPatientCreated: (patient: PatientResponse) => void;
     className?: string;
 }
 
-export default function PatientManagementSection({patients, onPatientCreated, className = ""}: Props) {
+export default function PatientManagementSection({patients, pagination, sorting, activeFilters, onFilter, isLoading, onPatientCreated, className = ""}: Props) {
     const [isAddPatientOpen, setIsAddPatientOpen] = useState(false);
 
     function addPatient(): void {
@@ -18,7 +26,7 @@ export default function PatientManagementSection({patients, onPatientCreated, cl
     }
 
     function updatePatient(patient: PatientResponse): void {
-        console.log('Update patient:', patient);
+        alert('Stubbed out for in-page editing', patient);
     }
 
     return (
@@ -35,7 +43,15 @@ export default function PatientManagementSection({patients, onPatientCreated, cl
                 onOpenChange={setIsAddPatientOpen}
                 onCreated={onPatientCreated}
             />
-            <PatientTable patients={patients} onEdit={updatePatient} />
+            <PatientTable
+                patients={patients}
+                pagination={pagination}
+                sorting={sorting}
+                activeFilters={activeFilters}
+                onFilter={onFilter}
+                isLoading={isLoading}
+                onEdit={updatePatient}
+            />
         </>
     );
 };

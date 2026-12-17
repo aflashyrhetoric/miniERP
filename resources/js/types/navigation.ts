@@ -10,5 +10,8 @@ export type NavItem = {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
+    /** Overrides the default highlight, which matches on the path alone. */
     isActive?: boolean;
+    /** Sub-links shown beneath the item in the sidebar. */
+    items?: NavItem[];
 };

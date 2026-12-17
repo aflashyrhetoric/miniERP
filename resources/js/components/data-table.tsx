@@ -9,7 +9,10 @@ import type {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { features } from '@/components/data-table-features';
+import { DataTablePagination } from '@/components/data-table-pagination';
+import type { ServerPagination } from '@/components/data-table-pagination';
 import type { DataTableFeatures } from '@/components/data-table-features';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,12 +31,36 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+
+/**
+ * Sorting done by the server: the table shows the server's order, and header
+ * clicks report the new sort instead of reordering the rows on screen.
+ */
+export type ServerSorting = {
+    sorting: SortingState;
+    onSortingChange: (sorting: SortingState) => void;
+};
 
 type DataTableProps<TData extends RowData> = {
     columns: ColumnDef<DataTableFeatures, TData>[];
     data: TData[];
     filterColumn?: string;
     filterPlaceholder?: string;
+    /**
+     * When given, `data` is one page from the server and these controls page
+     * through it. Otherwise the table pages through `data` itself.
+     */
+    serverPagination?: ServerPagination;
+    serverSorting?: ServerSorting;
+    /** Extra controls for the toolbar above the table, such as a search form. */
+    toolbar?: ReactNode;
+    /** Shown when there are no rows. */
+    emptyMessage?: ReactNode;
+    /** What the rows are, for the pagination summary, e.g. "patients". */
+    itemLabel?: string;
+    /** Dims the rows and locks the pagination while new rows load. */
+    isLoading?: boolean;
     className?: string;
 };
 
@@ -42,9 +69,16 @@ export function DataTable<TData extends RowData>({
     data,
     filterColumn,
     filterPlaceholder = 'Filter...',
+    serverPagination,
+    serverSorting,
+    toolbar,
+    emptyMessage = 'No results.',
+    itemLabel,
+    isLoading = false,
     className,
 }: DataTableProps<TData>) {
-    const [sorting, setSorting] = useState<SortingState>([]);
+    const [localSorting, setLocalSorting] = useState<SortingState>([]);
+    const sorting = serverSorting?.sorting ?? localSorting;
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [columnVisibility, setColumnVisibility] =
         useState<ColumnVisibilityState>({});
@@ -53,13 +87,31 @@ export function DataTable<TData extends RowData>({
         features,
         data,
         columns,
-        onSortingChange: setSorting,
+        onSortingChange: (updater) => {
+            const next =
+                typeof updater === 'function' ? updater(sorting) : updater;
+
+            if (serverSorting) {
+                serverSorting.onSortingChange(next);
+            } else {
+                setLocalSorting(next);
+            }
+        },
+        manualSorting: serverSorting !== undefined,
         onColumnFiltersChange: setColumnFilters,
         onColumnVisibilityChange: setColumnVisibility,
+        manualPagination: serverPagination !== undefined,
+        rowCount: serverPagination?.total,
         state: {
             sorting,
             columnFilters,
             columnVisibility,
+            ...(serverPagination && {
+                pagination: {
+                    pageIndex: serverPagination.page - 1,
+                    pageSize: serverPagination.perPage,
+                },
+            }),
         },
     });
 
@@ -69,7 +121,8 @@ export function DataTable<TData extends RowData>({
 
     return (
         <div className={className}>
-            <div className="flex items-center gap-2 py-4">
+            <div className="flex flex-wrap items-start gap-2 py-4">
+                {toolbar}
                 {filterableColumn && (
                     <Input
                         placeholder={filterPlaceholder}
@@ -108,13 +161,24 @@ export function DataTable<TData extends RowData>({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <div className="overflow-hidden rounded-md border">
+            <div
+                className={cn(
+                    'overflow-hidden rounded-md border transition-opacity',
+                    isLoading && 'opacity-60',
+                )}
+                aria-busy={isLoading}
+            >
                 <Table>
                     <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id}>
+                                    <TableHead
+                                        key={header.id}
+                                        aria-sort={getAriaSort(
+                                            header.column.getIsSorted(),
+                                        )}
+                                    >
                                         {header.isPlaceholder ? null : (
                                             <table.FlexRender header={header} />
                                         )}
@@ -140,31 +204,39 @@ export function DataTable<TData extends RowData>({
                                     colSpan={columns.length}
                                     className="h-24 text-center"
                                 >
-                                    No results.
+                                    {emptyMessage}
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
-            <div className="flex items-center justify-end gap-2 py-4">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                >
-                    Previous
-                </Button>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                >
-                    Next
-                </Button>
-            </div>
+            {serverPagination ? (
+                <DataTablePagination
+                    pagination={serverPagination}
+                    disabled={isLoading}
+                    itemLabel={itemLabel}
+                />
+            ) : (
+                <div className="flex items-center justify-end gap-2 py-4">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => table.previousPage()}
+                        disabled={!table.getCanPreviousPage()}
+                    >
+                        Previous
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => table.nextPage()}
+                        disabled={!table.getCanNextPage()}
+                    >
+                        Next
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
@@ -204,6 +276,23 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
             <SortIcon data-icon="inline-end" />
         </Button>
     );
+}
+
+/**
+ * The header's sort for screen readers; unsorted columns get no attribute.
+ */
+function getAriaSort(
+    sortDirection: false | 'asc' | 'desc',
+): 'ascending' | 'descending' | undefined {
+    if (sortDirection === 'asc') {
+        return 'ascending';
+    }
+
+    if (sortDirection === 'desc') {
+        return 'descending';
+    }
+
+    return undefined;
 }
 
 /**

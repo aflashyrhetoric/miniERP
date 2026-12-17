@@ -51,6 +51,15 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
+    /* Patient status pills: a tinted surface with matching text. Churned
+       uses the muted greys, so it reads as inactive. */
+    --color-status-inquiry: var(--status-inquiry);
+    --color-status-inquiry-surface: var(--status-inquiry-surface);
+    --color-status-onboarding: var(--status-onboarding);
+    --color-status-onboarding-surface: var(--status-onboarding-surface);
+    --color-status-active: var(--status-active);
+    --color-status-active-surface: var(--status-active-surface);
+
     --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
@@ -86,6 +95,12 @@
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
+    --status-inquiry: oklch(0.46 0.15 255);
+    --status-inquiry-surface: oklch(0.95 0.03 255);
+    --status-onboarding: oklch(0.47 0.11 65);
+    --status-onboarding-surface: oklch(0.96 0.06 85);
+    --status-active: oklch(0.45 0.12 150);
+    --status-active-surface: oklch(0.95 0.05 150);
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
@@ -122,6 +137,12 @@
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
+    --status-inquiry: oklch(0.82 0.09 255);
+    --status-inquiry-surface: oklch(0.3 0.07 255);
+    --status-onboarding: oklch(0.86 0.12 85);
+    --status-onboarding-surface: oklch(0.32 0.06 70);
+    --status-active: oklch(0.84 0.13 150);
+    --status-active-surface: oklch(0.3 0.06 150);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.985 0 0);

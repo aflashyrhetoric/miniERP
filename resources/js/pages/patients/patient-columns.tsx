@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { PatientResponse } from '@/pages/patients/patient';
+import PatientStatusBadge from '@/pages/patients/patient-status-badge';
 import { show as showPatientPage } from '@/routes/patients';
 
 const columnHelper = createColumnHelper<DataTableFeatures, PatientResponse>();
@@ -56,6 +57,15 @@ export function getPatientColumns(onEdit: (patient: PatientResponse) => void) {
                 <DataTableColumnHeader column={column} title="Last name" />
             ),
             meta: { label: 'Last name' },
+        }),
+        columnHelper.accessor('status', {
+            header: ({ column }) => (
+                <DataTableColumnHeader column={column} title="Status" />
+            ),
+            cell: ({ getValue }) => <PatientStatusBadge status={getValue()} />,
+            // The server doesn't sort by status; the status filter covers it.
+            enableSorting: false,
+            meta: { label: 'Status' },
         }),
         columnHelper.accessor('date_of_birth', {
             header: ({ column }) => (
